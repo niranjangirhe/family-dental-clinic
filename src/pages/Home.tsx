@@ -31,7 +31,7 @@ export default function Home() {
       <section className="kids">
         <KidsGame />
         <div className="copy" data-rise="children">
-          <h2>Small people, big grins.</h2>
+          <h2>Happy little teeth start here.</h2>
           <p>First visits are slow and friendly. We count teeth, we don’t rush.</p>
           <Link to="/kids-dentist/">Your child’s first visit</Link>
         </div>

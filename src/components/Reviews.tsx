@@ -1,27 +1,43 @@
+import { useState } from 'react';
 import { clinic } from '../config/clinic';
-import { featured, reviews, type Review } from '../data/reviews';
-import Stage from './Stage';
+import { reviews, type Review } from '../data/reviews';
 
-const Bubble = ({ r }: { r: Review }) => (
-  <li>
-    <h3>{r.topic}</h3>
-    {r.quote ? <blockquote><p>“{r.quote}”</p>{r.by && <cite>{r.by}, on Google</cite>}</blockquote> : <p>{r.story}</p>}
-  </li>
+const Stars = ({ value }: { value: number }) => (
+  <span className="stars" role="img" aria-label={`${value} out of 5 stars`} style={{ '--fill': `${(value / 5) * 100}%` } as React.CSSProperties} />
 );
+
+function Avatar({ r }: { r: Review }) {
+  const [failed, setFailed] = useState(false);
+  const initials = r.by.split(' ').slice(0, 2).map((w) => w[0]).join('');
+  return (
+    <span className="avatar" aria-hidden="true">
+      {initials}
+      {r.photo && !failed && <img src={r.photo} alt="" width="56" height="56" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+    </span>
+  );
+}
 
 export default function Reviews() {
   return (
     <section className="reviews" aria-labelledby="reviews">
-      <div className="say">
-        <figure data-rise>
-          <blockquote id="reviews"><h2>“{featured.quote}”</h2></blockquote>
-          <figcaption>{featured.by}, on Google</figcaption>
-        </figure>
-        <a className="rating" href={clinic.mapsUrl}><strong>{clinic.rating.value}</strong><span>from {clinic.rating.count} Google reviews<br /><small>as of {clinic.rating.asOf}</small></span></a>
+      <div className="reviews-head" data-rise="children">
+        <h2 id="reviews">What our patients say</h2>
+        <a className="rating" href={clinic.mapsUrl}>
+          <strong>{clinic.rating.value}</strong>
+          <span><Stars value={clinic.rating.value} /><u>{clinic.rating.count} Google reviews</u></span>
+        </a>
       </div>
-      <ul className="bubbles" data-rise="children">{reviews.map((r) => <Bubble key={r.topic} r={r} />)}</ul>
-      <Stage scene="trio" className="trio" alt="Three smiling teeth: one in a propeller cap, one in headphones and one with a bow" />
-      <p className="source">Stories summarised in our words from public Google reviews. <a href={clinic.mapsUrl}>Read them all on Google</a></p>
+      <ul className="cards" data-rise="children">
+        {reviews.map((r) => (
+          <li key={r.by}>
+            <div className="who"><Avatar r={r} /><div><h3>{r.by}</h3><p>{r.when}</p></div></div>
+            <Stars value={5} />
+            <blockquote><p>{r.quote}</p></blockquote>
+            <p className="about">{r.about}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="source">Selected five-star Google reviews, as of {clinic.rating.asOf}. <a href={clinic.mapsUrl}>Read more on Google</a></p>
     </section>
   );
 }

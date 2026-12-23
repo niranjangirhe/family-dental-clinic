@@ -25,9 +25,9 @@ const tooth: MakeScene = (parts, host) => {
       const close = 1 - ease(3.12, 3.72, p), lift = ease(0.3, 0.95, p) * close, open = ease(1.3, 1.95, p) * close;
       const pulpOut = ease(2.4, 2.95, p) * (1 - ease(3.02, 3.3, p)), home = ease(3.45, 4, p);
       if (grab === null) { spin += vel; vel *= Math.exp(-dt * 4); spin *= Math.exp(-dt * 0.9); }
-      const calm = (1 - open * 0.85) * (1 - home * 0.55);
+      const calm = (1 - open * 0.85) * (1 - home * 0.7);
       all.position.set(-1.06 * open, 0.42 - 0.44 * lift + 0.46 * home + Math.sin(t * 1.3) * 0.04 * (1 - home), 0);
-      all.rotation.set(0.2 + lift * 0.06 - open * 0.12 + home * 0.08 - y * 0.05, (Math.sin(t * 0.5) * 0.4 - 0.32) * calm + x * 0.12 + spin, Math.sin(t * 0.8) * 0.025 * (1 - home));
+      all.rotation.set(0.32 - lift * 0.06 - open * 0.12 - home * 0.1 - y * 0.05, (Math.sin(t * 0.5) * 0.14 - 0.5) * calm + x * 0.12 + spin, Math.sin(t * 0.8) * 0.025 * (1 - home));
       enamel.position.y = lift * 1.36; enamel.rotation.z = lift * 0.05;
       hinge.rotation.y = open * Math.PI * 0.965;
       pulp.position.z = pulpOut * 0.62; pulp.scale.setScalar(1 + pulpOut * 0.06);
@@ -184,7 +184,6 @@ const implant: MakeScene = (parts) => {
 export const scenes = {
   tooth, months, kids, implant,
   family: crowd([{ wear: 'glasses', x: -3.1, size: 1.08 }, { x: -0.72, size: 1.22, wave: true }, { wear: 'bow', x: 1.62, size: 0.9 }, { wear: 'propeller', x: 3.3, size: 0.6 }], 12, 10.4),
-  trio: crowd([{ wear: 'propeller', x: -3.9, size: 0.95 }, { wear: 'headphones', x: 0, size: 1.02 }, { wear: 'bow', x: 3.9, size: 0.95, wave: true }], 7.7, 11.6, 0.6),
   wardrobe: solo('mirror'), dentist: solo('mirror', true), wave: solo('bow', true), reader: solo('glasses'), lost: solo('plaster'),
 };
 export type SceneName = keyof typeof scenes;

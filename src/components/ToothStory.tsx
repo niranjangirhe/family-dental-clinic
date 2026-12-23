@@ -26,7 +26,7 @@ export default function ToothStory() {
       <div className="track"><div className="pin"><div className="disc" /><Stage scene="tooth" eager progress={progress} alt="A healthy white molar with two roots" /></div></div>
       <section className="panel hero">
         <div>
-          <h1>Good teeth run in the family.</h1>
+          <h1>Your family’s teeth, taken care of.</h1>
           <p>Family dentistry with {clinic.doctor} in Balewadi, near Baner, Pune.</p>
           <div className="actions"><BookLink /><a className="call" href={`tel:${clinic.phone}`}>{clinic.phoneDisplay}</a></div>
         </div>

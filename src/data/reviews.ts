@@ -1,15 +1,17 @@
-// Read on Google Maps on 23 December 2026 (68 of 350 reviews).
-// `story` is our own short summary of one review, not the reviewer's words, and the page says so.
-// To show a review in full, paste its text into `quote` and its author into `by`.
-export type Review = { topic: string; story: string; quote?: string; by?: string };
+// Five-star reviews read on Google Maps on 23 December 2026.
+// `quote` is the reviewer's own words, unchanged. A review appears on the site once its `quote` is filled in.
+export type Review = { by: string; when: string; about: string; photo?: string; quote?: string };
 
-export const featured = { quote: 'I have always been scared of dentists, but I am not anymore.', by: 'Suprita Biswas' };
+// Photos load from Google, so they follow any change the reviewer makes. Without one, the card shows initials.
+const photo = (id: string) => `https://lh3.googleusercontent.com/${id}=w112-h112-p`;
 
-export const reviews: Review[] = [
-  { topic: 'A nervous child', story: 'A tantrum in the chair, and nobody hurried. The dentist calmed the child first, then treated the tooth.' },
-  { topic: 'A tooth worth saving', story: 'Other dentists had suggested pulling it after a failed root canal. Here it was treated again, and it stayed.' },
-  { topic: 'A call afterwards', story: 'Wisdom tooth out, home to rest, and then the clinic rang to ask how things were going.' },
-  { topic: 'Ten years a patient', story: 'Still coming back after a decade, because the advice is honest and nothing is oversold.' },
-  { topic: 'No surprise bills', story: 'The plan and its exact cost come first. Treatment starts only after that.' },
-  { topic: 'The whole household', story: 'One family brings everybody here, from root canals to a grandparent’s dentures.' },
+const all: Review[] = [
+  { by: 'Suprita Biswas', when: '5 years ago', about: 'Dental anxiety', quote: 'I have always been scared of dentists, but I am not anymore.' },
+  { by: 'Vikram Annaiah', when: '2 months ago', about: 'Tooth extraction', photo: photo('a-/ALV-UjXf9s_ZWKnlJraH-oQMXmveCdZEYrmB-4iPWrVweOat9JaW1oZ6XA') },
+  { by: 'Ravinderpal Singh Mission', when: 'a month ago', about: 'Root canal', photo: photo('a-/ALV-UjUogTTJME6-zKjimtzhH-O5RQUgIVUkjzD7JsfIhHrmf75lo5H5') },
+  { by: 'Simi Wagholikar', when: 'a month ago', about: 'Time and hygiene', photo: photo('a-/ALV-UjX5ulIdkaER81M8F4AT0fbggAXg94Wp9L3RtmeUTXGMcbl9uL06') },
+  { by: 'Anil Gaikwad', when: '2 months ago', about: 'Care for a parent', photo: photo('a/ACg8ocKRV-GDnoGDjpHwBNNo3UJPBUz6ONYhd7y6WPzIuRQuoeQDVw') },
+  { by: 'Sanjivani Wagholikar', when: 'a month ago', about: 'Staff and service', photo: photo('a-/ALV-UjVb-JDZE7rs4OiHLHpnzFNBedMUVntW_3pmPZJLs9GZigUBCk2Hgw') },
 ];
+
+export const reviews = all.filter((r) => r.quote);

@@ -25,19 +25,22 @@ const path = (x, y, z, pts, r1, r2) => { let d = 9; const n = pts.length - 1; fo
 const curve = (s, t) => [s * (0.42 * (1 - t) ** 2 + 2 * 0.74 * t * (1 - t) + 0.52 * t * t) + 0.16 * t * t, -0.3 * (1 - t) ** 2 - 2 * 1.25 * t * (1 - t) - 2.35 * t * t, 0];
 const N = 8, line = (s, end = 1, z = 0) => Array.from({ length: N + 1 }, (_, i) => { const p = curve(s, (i / N) * end); p[2] = z; return p; });
 const ROOT = { a: line(-1), b: line(1) }, CANAL = { a: line(-1, 0.86), b: line(1, 0.86) }, FLUTE = { a: line(-1, 0.8, 0.66), b: line(1, 0.8, 0.66) };
-const cusps = [[-0.52, 1.06, 0.4, 0.4], [0.1, 1.08, 0.47, 0.35], [0.64, 0.98, 0.3, 0.32], [-0.46, 1.17, -0.4, 0.38], [0.42, 1.14, -0.41, 0.38]];
+// Four peaks, two at the front and two at the back. The back pair stands taller so all four show from the front.
+const cusps = [[-0.46, 0.94, 0.38, 0.47], [0.46, 0.93, 0.38, 0.47], [-0.45, 1.06, -0.4, 0.45], [0.45, 1.05, -0.4, 0.45]];
 // Grooves are drawn on the biting surface (x, z) and two run down the cheek side. They are shallow and closed: a healthy tooth has no pits.
 const seg = (x, z, a, b, c, d) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v), 0, 1); return hypot(x - a - u * t, z - b - v * t); };
-const fissures = [[-0.72, 0.03, -0.3, -0.04], [-0.3, -0.04, 0.1, 0.05], [0.1, 0.05, 0.42, -0.03], [0.42, -0.03, 0.74, 0.02], [-0.21, 0, -0.21, 0.95], [0.4, 0, 0.42, 0.9], [-0.02, 0, -0.02, -0.95], [-0.3, -0.04, -0.5, 0.16], [0.42, -0.03, 0.6, -0.18]];
+const fissures = [[-0.72, 0.03, -0.3, -0.03], [-0.3, -0.03, 0.02, 0.03], [0.02, 0.03, 0.36, -0.03], [0.36, -0.03, 0.72, 0.02], [0.01, 0, 0.01, 0.95], [-0.01, 0, -0.01, -0.95], [-0.42, -0.02, -0.56, 0.16], [0.42, -0.03, 0.57, -0.18]];
 function groove(x, y, z) {
   let d = 9; for (const f of fissures) d = min(d, seg(x, z, ...f));
-  return 0.085 * Math.exp(-((d / 0.075) ** 2)) * step(z > 0.6 ? 0.42 : 0.7, 1.0, y);
+  return 0.04 * Math.exp(-((d / 0.12) ** 2)) * step(z > 0.6 ? 0.42 : 0.7, 1.0, y);
 }
 function tooth(x, y, z) {
   const taper = 1 - 0.2 * step(0.62, -0.18, y) - 0.1 * step(0.7, 1.4, y), bulge = z > 0 ? 0.05 * step(0.7, 0.2, abs(y - 0.35)) : 0;
   let d = roundBox(x / taper, y - 0.52, z / (taper + bulge), 0.99, 0.72, 0.85, 0.5) * 0.86;
-  for (const [cx, cy, cz, r] of cusps) d = smin(d, hypot(x - cx, (y - cy) * 0.86, z - cz) - r, 0.13);
-  d = smax(d, -(hypot(x, (y - 1.82) * 1.0, z * 1.15) - 0.56), 0.2);
+  for (const [cx, cy, cz, r] of cusps) d = smin(d, hypot(x - cx, y - cy, z - cz) - r, 0.2);
+  d = smax(d, -(hypot(x, y - 1.86, z * 1.1) - 0.6), 0.3);
+  d = smax(d, -(hypot(x, y - 1.8, (z - 0.55) * 0.55) - 0.46), 0.34); // valley between the front pair
+  d = smax(d, -(hypot(x, y - 1.92, (z + 0.55) * 0.55) - 0.46), 0.34);
   d += groove(x, y, z);
   d = smin(d, cone(x, y, z * 0.92, [-0.3, -0.16, 0], [0.3, -0.16, 0], 0.55, 0.55), 0.22);
   let r = min(path(x, y, z * 0.74, ROOT.a, 0.42, 0.15), path(x, y, z * 0.74, ROOT.b, 0.42, 0.15));
@@ -53,7 +56,7 @@ function pulp(x, y, z) {
 }
 const enamelT = (y) => 0.06 + 0.17 * step(-0.12, 0.65, y), CEM = 0.06, GAP = 0.01;
 // Under the cusps the dentin rounds off instead of rising to sharp points.
-const inner = (t, y) => smax(t + enamelT(y), y - 0.98, 0.34);
+const inner = (t, y) => smax(t + enamelT(y), y - 1.06, 0.34);
 const enamel = (x, y, z) => { const t = tooth(x, y, z); return smax(smax(t, -inner(t, y), 0.015), neck(x, z) - y, 0.025); };
 const cementum = (x, y, z) => { const t = tooth(x, y, z); return smax(smax(t, -(t + CEM), 0.012), y - neck(x, z) + GAP, 0.02); };
 const dentin = (x, y, z) => { const t = tooth(x, y, z), k = step(-0.06, 0.06, y - neck(x, z)); return smax((t + CEM) * (1 - k) + inner(t, y) * k + GAP, -(pulp(x, y, z) - 0.012), 0.015); };
@@ -160,11 +163,11 @@ async function vessels(kind) {
   return { pos: g.attributes.position.array, nor: g.attributes.normal.array, col, idx: Uint32Array.from(g.index.array) };
 }
 
-const L = [-1.15, -2.6, -1.1], H = [1.15, 1.75, 1.15], h = 0.0245, JL = [-1.85, -3.4, -1.3], JH = [1.85, 0.4, 0.08];
+const L = [-1.15, -2.6, -1.1], H = [1.15, 1.95, 1.15], h = 0.0245, JL = [-1.85, -3.4, -1.3], JH = [1.85, 0.4, 0.08];
 // name: [field, low corner, high corner, cell size, colour, occlusion, fraction of triangles kept]
 const parts = {
   enamel: [enamel, [-1.15, -0.4, -1.1], H, 0.02, tone.enamel, 1.1, 0.3],
-  dentinBack: [back(dentin), L, [1.15, 1.75, 0.05], h, tone.dentin, 0.75, 0.25], dentinFront: [front(dentin), [-1.15, -2.6, -0.05], H, h, tone.dentin, 0.75, 0.25],
+  dentinBack: [back(dentin), L, [1.15, 1.95, 0.05], h, tone.dentin, 0.75, 0.25], dentinFront: [front(dentin), [-1.15, -2.6, -0.05], H, h, tone.dentin, 0.75, 0.25],
   cementumBack: [back(cementum), L, [1.15, 0.15, 0.05], 0.0205, tone.cementum, 0.7, 0.25], cementumFront: [front(cementum), [-1.15, -2.6, -0.05], [1.15, 0.15, 1.1], 0.0205, tone.cementum, 0.7, 0.25],
   pulp: [pulp, [-1, -2.4, -0.6], [1, 1.1, 0.6], 0.021, tone.pulp, 1, 0.3],
   bone: [bone, JL, JH, 0.027, tone.bone, 1.5, 0.3], gum: [gum, [-1.85, -0.75, -1.4], [1.85, 0.45, 0.1], 0.027, tone.gum, 1, 0.3],

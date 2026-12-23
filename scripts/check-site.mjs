@@ -25,7 +25,7 @@ const perPage = paths.map((path) => async () => {
   await d.waitForTimeout(1800);
   const n = path.slice(root.length).replaceAll('/', '') || 'home';
   for (const h of await d.$$eval('a[href^="/"]', (a) => a.map((x) => x.getAttribute('href')))) links.add(h);
-  const info = await d.evaluate(() => ({ h1: document.querySelectorAll('h1').length, alt: [...document.images].every((i) => i.alt), ld: JSON.parse(document.querySelector('[type="application/ld+json"]').textContent)['@graph'].length, canon: document.querySelector('[rel=canonical]').href }));
+  const info = await d.evaluate(() => ({ h1: document.querySelectorAll('h1').length, alt: [...document.images].every((i) => i.alt || i.closest('[aria-hidden=true]')), ld: JSON.parse(document.querySelector('[type="application/ld+json"]').textContent)['@graph'].length, canon: document.querySelector('[rel=canonical]').href }));
   const wide = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(path, info.h1 === 1 && info.alt && info.ld > 1 && info.canon.endsWith(path) && wide <= 0 && !d.errors.length && !m.errors.length, [...d.errors, ...m.errors, wide > 0 ? `overflow ${wide}` : ''].join(' ').slice(0, 300));
   if (n !== 'home') { await shot(d, `d-${n}`); await shot(m, `m-${n}`); }
