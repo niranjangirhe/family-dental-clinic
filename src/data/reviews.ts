@@ -1,17 +1,12 @@
-// Five-star reviews read on Google Maps on 23 December 2026.
-// `quote` is the reviewer's own words, unchanged. A review appears on the site once its `quote` is filled in.
-export type Review = { by: string; when: string; about: string; photo?: string; quote?: string };
+// Five-star Google reviews, supplied by the site owner on 23 December 2026.
+// `quote` keeps the reviewer's own words. "…" marks words left out in the middle; the page says that some are shortened.
+export type Review = { by: string; when: string; about: string; photo?: string; quote: string };
 
-// Photos load from Google, so they follow any change the reviewer makes. Without one, the card shows initials.
-const photo = (id: string) => `https://lh3.googleusercontent.com/${id}=w112-h112-p`;
-
-const all: Review[] = [
+export const reviews: Review[] = [
+  { by: 'Priyank Singh', when: '3 months ago', about: 'Wisdom tooth', photo: 'priyank-singh', quote: 'Considering the experience from last time I had no doubt in my mind to take her expert help this time around as well. … Best part they even did a follow up call to check up on me. Remarkable service!' },
+  { by: 'Rituja Bande', when: '5 months ago', about: 'Friendly visits', photo: 'rituja-bande', quote: 'Dr Nitika is very warm yet professional. She is a pleasure to visit (although we usually dread dental visits) - her cheerful personality and good conversational skills make the time spent less painful.' },
+  { by: 'Bipin Sinha', when: '3 months ago', about: 'Family patients', photo: 'bipin-sinha', quote: 'My family and many residents of Sunshine Park Society regularly visit Family Dental Clinic. … The clinic staff also followed up after the treatment, which shows their commitment to patient care.' },
+  { by: 'Vikram Annaiah', when: '2 months ago', about: 'Tooth extraction', photo: 'vikram-annaiah', quote: 'Dr. Nitika was extremely professional, reassuring and gentle throughout the procedure. She made sure I was comfortable and explained everything clearly, which made the experience stress-free.' },
+  { by: 'Dr Shraddha Saglani', when: '10 months ago', about: 'Clear explanations', photo: 'shraddha-saglani', quote: 'Before doing any dental job she will always explain everything to a patient and will offer a long term solution rather than temporary fixing! Her entire team is proficient and cooperative.' },
   { by: 'Suprita Biswas', when: '5 years ago', about: 'Dental anxiety', quote: 'I have always been scared of dentists, but I am not anymore.' },
-  { by: 'Vikram Annaiah', when: '2 months ago', about: 'Tooth extraction', photo: photo('a-/ALV-UjXf9s_ZWKnlJraH-oQMXmveCdZEYrmB-4iPWrVweOat9JaW1oZ6XA') },
-  { by: 'Ravinderpal Singh Mission', when: 'a month ago', about: 'Root canal', photo: photo('a-/ALV-UjUogTTJME6-zKjimtzhH-O5RQUgIVUkjzD7JsfIhHrmf75lo5H5') },
-  { by: 'Simi Wagholikar', when: 'a month ago', about: 'Time and hygiene', photo: photo('a-/ALV-UjX5ulIdkaER81M8F4AT0fbggAXg94Wp9L3RtmeUTXGMcbl9uL06') },
-  { by: 'Anil Gaikwad', when: '2 months ago', about: 'Care for a parent', photo: photo('a/ACg8ocKRV-GDnoGDjpHwBNNo3UJPBUz6ONYhd7y6WPzIuRQuoeQDVw') },
-  { by: 'Sanjivani Wagholikar', when: 'a month ago', about: 'Staff and service', photo: photo('a-/ALV-UjVb-JDZE7rs4OiHLHpnzFNBedMUVntW_3pmPZJLs9GZigUBCk2Hgw') },
 ];
-
-export const reviews = all.filter((r) => r.quote);

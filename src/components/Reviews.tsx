@@ -8,11 +8,11 @@ const Stars = ({ value }: { value: number }) => (
 
 function Avatar({ r }: { r: Review }) {
   const [failed, setFailed] = useState(false);
-  const initials = r.by.split(' ').slice(0, 2).map((w) => w[0]).join('');
+  const initials = r.by.replace(/^Dr /, '').split(' ').slice(0, 2).map((w) => w[0]).join('');
   return (
     <span className="avatar" aria-hidden="true">
       {initials}
-      {r.photo && !failed && <img src={r.photo} alt="" width="56" height="56" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+      {r.photo && !failed && <img src={`${import.meta.env.BASE_URL}reviews/${r.photo}.jpg`} alt="" width="56" height="56" loading="lazy" onError={() => setFailed(true)} />}
     </span>
   );
 }
@@ -37,7 +37,7 @@ export default function Reviews() {
           </li>
         ))}
       </ul>
-      <p className="source">Selected five-star Google reviews, as of {clinic.rating.asOf}. <a href={clinic.mapsUrl}>Read more on Google</a></p>
+      <p className="source">Selected five-star Google reviews, as of {clinic.rating.asOf}. Some are shortened. <a href={clinic.mapsUrl}>Read more on Google</a></p>
     </section>
   );
 }
