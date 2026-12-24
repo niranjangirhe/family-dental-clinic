@@ -1,20 +1,38 @@
 import { useEffect, useState } from 'react';
-import { inPune, status } from '../lib/hours';
+import { hoursRows, inPune, status } from '../lib/hours';
+
+/** Whether the clinic is open right now. Empty until the page has loaded, because prerendered HTML cannot know the time. */
+export function useStatus() {
+  const [now, setNow] = useState<{ text: string; open: boolean; day: string }>();
+  useEffect(() => {
+    const set = () => { const text = status(); setNow({ text, open: text.startsWith('Open'), day: inPune().day }); };
+    set(); const id = setInterval(set, 60000); return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+/** A short line such as "Open now, until 8:30 pm", with a coloured dot. */
+export function Status({ className = '', live = false }: { className?: string; live?: boolean }) {
+  const now = useStatus();
+  return <p className={`status ${className}`} role={live ? 'status' : undefined} data-open={now ? now.open : undefined}>{now?.text ?? 'Open seven days a week'}</p>;
+}
 
 export default function Hours() {
-  // Filled in after load, because the prerendered page cannot know the current time.
-  const [now, setNow] = useState<{ text: string; sunday: boolean }>();
-  useEffect(() => { const set = () => setNow({ text: status(), sunday: inPune().day === 'Sunday' }); set(); const id = setInterval(set, 60000); return () => clearInterval(id); }, []);
+  const now = useStatus();
   return (
     <div className="hours">
       <table>
         <caption className="sr">Opening hours</caption>
         <tbody>
-          <tr className={now && !now.sunday ? 'today' : ''}><th scope="row">Monday to Saturday</th><td>9:30 am to 8:30 pm</td></tr>
-          <tr className={now?.sunday ? 'today' : ''}><th scope="row">Sunday</th><td>11:30 am to 12:30 pm<br />5:30 pm to 6:30 pm</td></tr>
+          {hoursRows.map((r) => (
+            <tr key={r.label} className={now && r.days.includes(now.day) ? 'today' : ''}>
+              <th scope="row">{r.label}</th>
+              <td>{r.times.map((t) => <span key={t}>{t}</span>)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
-      <p className="now" role="status">{now?.text ?? '\u00a0'}</p>
+      <Status live />
     </div>
   );
 }

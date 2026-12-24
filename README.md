@@ -14,6 +14,10 @@ React + Vite + TypeScript, with Three.js for 3D and GSAP for scroll motion. Ever
 | `npm run posters` | Re-renders still images of the 3D scenes (dev server on port 4321) |
 | `node scripts/check-site.mjs <dir>` | Tests the build served on port 4322 |
 
+## Design
+
+Colours, type, spacing and radii are the variables at the top of `src/styles/global.css`. Headings use Fraunces and text uses Figtree. Icons are in `src/components/Icon.tsx`. `node scripts/shots.mjs <dir> [baseUrl] [path ...]` saves a screenshot of every screenful, desktop and phone, for checking a change.
+
 ## Change the clinic's details
 
 Everything is in `src/config/clinic.ts`:

@@ -8,6 +8,14 @@ export const sessions = (day: string) => clinic.hours.filter((h) => h.days.inclu
 /** Clinic-local time, wherever the visitor is. India has no daylight saving. */
 export const inPune = (d = new Date()) => { const p = new Date(d.getTime() + 330 * 60000); return { day: DAYS[p.getUTCDay()], min: p.getUTCHours() * 60 + p.getUTCMinutes(), date: p }; };
 
+/** Opening hours as rows for a table, built from the config. Sessions on the same days share a row. */
+export const hoursRows = clinic.hours.reduce<{ days: string[]; label: string; times: string[] }[]>((rows, h) => {
+  const time = `${clock(minutes(h.open))} to ${clock(minutes(h.close))}`, row = rows.find((r) => r.days.join() === h.days.join());
+  if (row) row.times.push(time);
+  else rows.push({ days: h.days, label: h.days.length > 1 ? `${h.days[0]} to ${h.days[h.days.length - 1]}` : h.days[0], times: [time] });
+  return rows;
+}, []);
+
 export function status(d = new Date()) {
   const { day, min } = inPune(d);
   const now = sessions(day).find((s) => min >= s.open && min < s.close);

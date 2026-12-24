@@ -98,17 +98,17 @@ export const topics: Topic[] = [
 export const topic = (slug: string) => topics.find((t) => t.slug === slug)!;
 
 /** `to` points to a detail page when there is one. */
-export const treatments: { name: string; line: string; wear: string; to?: string }[] = [
-  { name: 'Checkups', wear: 'mirror', line: 'A full look at teeth, gums and bite.', to: 'dental-checkups' },
-  { name: 'Cleaning', wear: 'foam', line: 'Removes the tartar that brushing leaves behind.', to: 'dental-checkups' },
-  { name: 'Fillings', wear: 'hardhat', line: 'Tooth-coloured repairs for small cavities.' },
-  { name: 'Root canal', wear: 'headphones', line: 'Clears infection so you can keep the tooth.', to: 'root-canal' },
-  { name: 'Implants', wear: 'implant', line: 'A fixed replacement for a missing tooth.', to: 'dental-implants' },
-  { name: 'Crowns', wear: 'crown', line: 'A strong cap for a weak or broken tooth.' },
-  { name: 'Extractions', wear: 'suitcase', line: 'Careful removal when a tooth cannot be saved.', to: 'tooth-extraction' },
-  { name: 'Kids dentistry', wear: 'propeller', line: 'Gentle visits for small mouths.', to: 'kids-dentist' },
-  { name: 'Whitening', wear: 'shades', line: 'Lifts stains under a dentist’s supervision.' },
-  { name: 'Aligners', wear: 'aligner', line: 'Clear trays that straighten teeth step by step.' },
+export const treatments: { name: string; line: string; to?: string }[] = [
+  { name: 'Checkups', line: 'A full look at teeth, gums and bite.', to: 'dental-checkups' },
+  { name: 'Cleaning', line: 'Removes the tartar that brushing leaves behind.', to: 'dental-checkups' },
+  { name: 'Fillings', line: 'Tooth-coloured repairs for small cavities.' },
+  { name: 'Root canal', line: 'Clears infection so you can keep the tooth.', to: 'root-canal' },
+  { name: 'Implants', line: 'A fixed replacement for a missing tooth.', to: 'dental-implants' },
+  { name: 'Crowns', line: 'A strong cap for a weak or broken tooth.' },
+  { name: 'Extractions', line: 'Careful removal when a tooth cannot be saved.', to: 'tooth-extraction' },
+  { name: 'Kids dentistry', line: 'Gentle visits for small mouths.', to: 'kids-dentist' },
+  { name: 'Whitening', line: 'Lifts stains under a dentist’s supervision.' },
+  { name: 'Aligners', line: 'Clear trays that straighten teeth step by step.' },
 ].filter((t) => assumed.services.includes(t.name));
 
 export const faqs: { q: string; a: string }[] = [

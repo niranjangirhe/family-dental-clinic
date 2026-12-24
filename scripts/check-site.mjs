@@ -54,15 +54,20 @@ const extra = [
     const p = await open(browser, root + '/book/', phone); await p.locator('.chips').first().locator('label').nth(1).click(); await p.locator('.chips').nth(1).locator('label').nth(2).click(); await shot(p, 'x-book', true);
     await p.locator('.booker .button').click(); ok('booking sample', (await p.locator('.booker').innerText()).includes('Nothing was booked'));
   },
-  async () => { const p = await open(browser, root + '/'); await p.locator('.links a').nth(1).click(); await p.waitForURL('**/kids-dentist/'); await p.waitForTimeout(400); ok('in-site navigation', (await p.title()).startsWith('Kids dentist') && (await p.evaluate(() => scrollY)) === 0 && !p.errors.length, p.errors.join(' ')); await p.goBack(); await p.waitForSelector('.pin [data-ready]'); ok('3D returns after going back', !p.errors.length, p.errors.join(' ')); },
+  async () => { const p = await open(browser, root + '/'); await p.locator('.links a').nth(1).click(); await p.waitForURL('**/kids-dentist/'); await p.waitForTimeout(400); ok('in-site navigation', (await p.title()).startsWith('Kids dentist') && (await p.evaluate(() => scrollY)) === 0 && !p.errors.length, p.errors.join(' ')); await p.goBack(); await p.waitForSelector('.hero [data-ready]'); ok('3D returns after going back', !p.errors.length, p.errors.join(' ')); },
 ];
 extra.push(async () => {
-  const p = await open(browser, root + '/'); await p.locator('.care .stage').scrollIntoViewIfNeeded(); await p.waitForSelector('.care [data-ready]');
-  const items = p.locator('.care a'), n = await items.count();
-  for (let i = 0; i < n; i++) { await items.nth(i).hover(); await p.waitForTimeout(650); await p.locator('.care .stage').screenshot({ path: `${out}/w-${i}.jpg`, type: 'jpeg', quality: 80 }); }
-  ok('every outfit shows', n === 10 && !p.errors.length, p.errors.join(' '));
+  const p = await open(browser, root + '/'); await p.locator('.anatomy').scrollIntoViewIfNeeded(); await p.waitForSelector('.anatomy [data-ready]');
+  const items = p.locator('.layers button'), n = await items.count();
+  for (let i = 0; i < n; i++) { await items.nth(i).click(); await p.waitForTimeout(1500); await p.locator('.anatomy').screenshot({ path: `${out}/a-${i}.jpg`, type: 'jpeg', quality: 80 }); }
+  ok('every tooth layer opens', n === 4 && (await items.nth(3).getAttribute('aria-pressed')) === 'true' && !p.errors.length, p.errors.join(' '));
   const fps = await p.evaluate(() => new Promise((r) => { let k = 0; const t = performance.now(); const f = () => (performance.now() - t > 1500 ? r(Math.round(k / 1.5)) : (k++, requestAnimationFrame(f))); f(); }));
   console.log('     frames per second with everything else running:', fps);
+});
+extra.push(async () => {
+  const p = await open(browser, root + '/', phone); await p.locator('.menu summary').click();
+  ok('phone menu opens', await p.locator('.sheet nav a').first().isVisible()); await shot(p, 'x-menu');
+  await p.locator('.sheet nav a').nth(3).click(); await p.waitForURL('**/visit/'); ok('phone menu closes after a tap', !(await p.locator('.sheet').isVisible()));
 });
 const queue = [...extra, ...perPage];
 await Promise.all(Array.from({ length: 4 }, async () => { for (let j; (j = queue.shift()); ) await j().catch((e) => ok(e.message.split('\n')[0], false)); }));

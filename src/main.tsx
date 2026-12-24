@@ -2,9 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
-import '@fontsource-variable/baloo-2';
-import '@fontsource/mukta/400.css';
-import '@fontsource/mukta/600.css';
+import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/fraunces/opsz-italic.css';
+import '@fontsource-variable/figtree';
 import './styles/global.css';
 
 const root = document.getElementById('root')!;

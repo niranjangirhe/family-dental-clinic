@@ -13,7 +13,7 @@ const tooth: MakeScene = (parts, host) => {
   front.position.x = -1.06; hinge.position.x = 1.06; hinge.add(front);
   all.add(enamel, parts('dentinBack', dentin), parts('cementumBack', cement), pulp, hinge, jaw);
   // Soft shadow on the coloured disc behind the tooth.
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.17, color: 0x16305e })); wall.position.z = -1.45; wall.receiveShadow = true;
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.17, color: 0x0b2925 })); wall.position.z = -1.45; wall.receiveShadow = true;
   scene.add(all, wall);
   let spin = 0, vel = 0, grab: number | null = null;
   host.addEventListener('pointerdown', (e) => { grab = e.clientX; });
@@ -184,6 +184,6 @@ const implant: MakeScene = (parts) => {
 export const scenes = {
   tooth, months, kids, implant,
   family: crowd([{ wear: 'glasses', x: -3.1, size: 1.08 }, { x: -0.72, size: 1.22, wave: true }, { wear: 'bow', x: 1.62, size: 0.9 }, { wear: 'propeller', x: 3.3, size: 0.6 }], 12, 10.4),
-  wardrobe: solo('mirror'), dentist: solo('mirror', true), wave: solo('bow', true), reader: solo('glasses'), lost: solo('plaster'),
+  lost: solo('plaster'),
 };
 export type SceneName = keyof typeof scenes;

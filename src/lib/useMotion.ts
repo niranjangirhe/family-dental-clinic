@@ -15,10 +15,7 @@ export function useMotion() {
         for (const el of gsap.utils.toArray<HTMLElement>('[data-rise]')) {
           if (el.getBoundingClientRect().top < innerHeight) continue; // never hide what is already on screen
           const items = el.dataset.rise === 'children' ? [...el.children] : el;
-          gsap.from(items, { y: 48, opacity: 0, duration: 0.8, ease: 'back.out(1.5)', stagger: 0.06, scrollTrigger: { trigger: el, start: 'top 86%' } });
-        }
-        for (const el of gsap.utils.toArray<SVGElement>('.ribbon')) {
-          gsap.fromTo(el.querySelectorAll('path'), { strokeDasharray: '1 1.2', strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top 85%', end: 'bottom 75%', scrub: 0.6 } });
+          gsap.from(items, { y: 24, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.07, clearProps: 'transform,opacity', scrollTrigger: { trigger: el, start: 'top 86%' } });
         }
       });
       undo = () => ctx.revert();

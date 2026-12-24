@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Stage from '../components/Stage';
+import { Aside, PageHead } from '../components/Page';
 import { booking, clinic } from '../config/clinic';
 import { clock, slots } from '../lib/hours';
 
@@ -9,7 +9,7 @@ function Sample() {
   useEffect(() => setDays(slots(7).filter((d) => d.times.length)), []);
   if (!days.length) return null;
   const d = days[day];
-  if (done) return <div className="booker" role="status"><h2>{d.label}, {clock(time!)}</h2><p>This is where a confirmation would appear. Nothing was booked. For a real visit, please call.</p><button className="button quiet" type="button" onClick={() => { setDone(false); setTime(undefined); }}>Start again</button></div>;
+  if (done) return <div className="booker" role="status"><h2>{d.label}, {clock(time!)}</h2><p>This is where a confirmation would appear. Nothing was booked. For a real visit, please call.</p><button className="button ghost" type="button" onClick={() => { setDone(false); setTime(undefined); }}>Start again</button></div>;
   return (
     <div className="booker">
       <p className="sample">Sample screen. The clinic’s own booking software plugs in here. Nothing is booked or saved.</p>
@@ -25,11 +25,17 @@ function Embed({ url }: { url: string }) {
 }
 
 export default function Book() {
+  const picker = booking.mode === 'demo' || booking.mode === 'embed';
   return (
-    <article className="plain"><Stage eager scene="wave" className="square friend" alt="A smiling tooth with a bow, waving" /><h1>Book a visit</h1>
-      <p className="answer">Call <a href={`tel:${clinic.phone}`}>{clinic.phoneDisplay}</a>{booking.mode === 'demo' || booking.mode === 'embed' ? ', or pick a time below.' : ' to book.'}</p>
-      {booking.mode === 'demo' && <Sample />}
-      {booking.mode === 'embed' && <Embed url={booking.url} />}
+    <article>
+      <PageHead here="Book a visit" title="Book a visit" lead={<>Call <a href={`tel:${clinic.phone}`}>{clinic.phoneDisplay}</a>{picker ? ', or pick a time below.' : ' to book.'}</>} />
+      <div className="wrap body-grid">
+        <div>
+          {booking.mode === 'demo' && <Sample />}
+          {booking.mode === 'embed' && <Embed url={booking.url} />}
+        </div>
+        <Aside title="Prefer to talk?" />
+      </div>
     </article>
   );
 }
