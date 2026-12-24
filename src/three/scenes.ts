@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CareName } from './care';
 import type { MakeScene } from './engine';
 import { C, gloss, groundShadow, tissue } from './materials';
 import { buddy, camera, ease, implantScrew, toothbrush } from './props';
@@ -173,17 +174,26 @@ const implant: MakeScene = (parts) => {
   const crown = parts('crown', tissue('enamel')); g.add(screw, post, crown);
   return {
     scene, camera: cam,
-    update({ t, x, y }) {
-      const s = ease(0.15, 0.85, 0.5 + 0.5 * Math.sin(t * 0.9));
+    // 0 the crown, 1 the connector, 2 the post. The part being described grows a little.
+    update({ t, p, x, y }) {
+      const on = (i: number) => 1 + 0.13 * Math.max(0, 1 - Math.abs(p - i));
       g.position.y = -0.1; g.rotation.set(0.22 - y * 0.08, t * 0.35 + x * 0.3, 0);
-      crown.position.y = 0.02 + s * 1.05; post.position.y = 0.3 + s * 0.35; screw.position.y = -0.1 - s * 0.25; screw.rotation.y = -s * 3;
+      crown.position.y = 1.05 + Math.sin(t * 1.1) * 0.04; post.position.y = 0.62; screw.position.y = -0.35;
+      crown.scale.setScalar(on(0)); post.scale.setScalar(on(1)); screw.scale.setScalar(on(2));
     },
   };
 };
 
-export const scenes = {
+const base = {
   tooth, months, kids, implant,
   family: crowd([{ wear: 'glasses', x: -3.1, size: 1.08 }, { x: -0.72, size: 1.22, wave: true }, { wear: 'bow', x: 1.62, size: 0.9 }, { wear: 'propeller', x: 3.3, size: 0.6 }], 12, 10.4),
   lost: solo('plaster'),
 };
-export type SceneName = keyof typeof scenes;
+export type SceneName = keyof typeof base | CareName;
+
+/** Finds a scene and the model files it needs. The treatment scenes load only on the pages that use them. */
+export async function loadScene(name: SceneName): Promise<{ make: MakeScene; files: string[] }> {
+  if (name in base) return { make: base[name as keyof typeof base], files: ['teeth'] };
+  const { careScenes } = await import('./care');
+  return { make: careScenes[name as CareName], files: ['teeth', 'care'] };
+}

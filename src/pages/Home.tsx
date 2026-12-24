@@ -41,7 +41,7 @@ export default function Home() {
             </ul>
           </div>
           <div className="hero-art">
-            <Stage scene="tooth" eager className="square" progress={() => 0} alt="A healthy white molar with two roots" />
+            <Stage scene="tooth" eager desktopOnly className="square" progress={() => 0} alt="A healthy white molar with two roots" />
             <Status className="chip" />
             <p className="chip who-chip"><span className="avatar" aria-hidden="true">{initials}</span><span><strong>{clinic.doctor}</strong>Dentist, {clinic.experience}</span></p>
           </div>

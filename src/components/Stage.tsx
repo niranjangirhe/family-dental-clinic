@@ -13,27 +13,32 @@ type Props = {
   onApi?: (api?: StageApi) => void;
   onChange?: (left: number) => void;
   onLive?: (live: boolean) => void;
+  /** Called when only still pictures will be shown. */
+  onStill?: () => void;
+  /** Leave the picture out on phones and tablets, so it is not downloaded either. */
+  desktopOnly?: boolean;
   children?: ReactNode;
 };
 
 /** Shows a still image first, then swaps in live 3D once it is near the screen and ready. */
-export default function Stage({ scene, alt, poster = scene, className = '', eager, progress, onApi, onChange, onLive, children }: Props) {
+export default function Stage({ scene, alt, poster = scene, className = '', eager, progress, onApi, onChange, onLive, onStill, desktopOnly, children }: Props) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
-  const latest = useRef({ progress, onApi, onChange, onLive });
-  latest.current = { progress, onApi, onChange, onLive };
+  const latest = useRef({ progress, onApi, onChange, onLive, onStill });
+  latest.current = { progress, onApi, onChange, onLive, onStill };
 
   useEffect(() => {
     const el = host.current!;
-    if (!document.documentElement.classList.contains('motion')) return;
+    if (!document.documentElement.classList.contains('motion')) return latest.current.onStill?.();
     let dead = false, stop: (() => void) | undefined;
     const scrolled = () => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, 1 - r.bottom / (innerHeight + r.height))); };
     const io = new IntersectionObserver(async ([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
       try {
-        const [{ mountStage }, { scenes }] = await Promise.all([import('../three/engine'), import('../three/scenes')]);
+        const [{ mountStage }, { loadScene }] = await Promise.all([import('../three/engine'), import('../three/scenes')]);
+        const { make, files } = await loadScene(scene);
         if (dead) return;
-        const s = await mountStage(el, canvas.current!, scenes[scene], () => (latest.current.progress ?? scrolled)(), (n) => latest.current.onChange?.(n));
+        const s = await mountStage(el, canvas.current!, make, () => (latest.current.progress ?? scrolled)(), (n) => latest.current.onChange?.(n), files);
         if (dead) return s.destroy();
         stop = s.destroy;
         latest.current.onApi?.(s.api);
@@ -42,6 +47,7 @@ export default function Stage({ scene, alt, poster = scene, className = '', eage
         // No WebGL: fall back to the still pictures and the plain page layout.
         console.warn('3D is unavailable, showing still images.', error);
         document.documentElement.classList.remove('motion');
+        latest.current.onStill?.();
       }
     }, { rootMargin: '500px' });
     io.observe(el);
@@ -49,8 +55,11 @@ export default function Stage({ scene, alt, poster = scene, className = '', eage
   }, [scene]);
 
   return (
-    <div ref={host} className={`stage ${className}`} data-stage={poster}>
-      <img src={`${import.meta.env.BASE_URL}posters/${poster}.webp`} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} />
+    <div ref={host} className={`stage ${className}${desktopOnly ? ' desktop-only' : ''}`} data-stage={poster}>
+      <picture>
+        {desktopOnly && <source media="(max-width: 900px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />}
+        <img src={`${import.meta.env.BASE_URL}posters/${poster}.webp`} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} />
+      </picture>
       <canvas ref={canvas} aria-hidden="true" />
       {children}
     </div>

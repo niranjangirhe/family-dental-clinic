@@ -41,6 +41,13 @@ export const clinic = {
   mapsUrl: `https://www.google.com/maps?cid=${BigInt('0x34007a0fe91ec2c8')}`,
 };
 
+/** Shown on the doctor's page only once filled in. Ask the clinic: none of this is on the listing. */
+export const doctorProfile = {
+  photo: '', // a file in public/, for example 'dr-nitika.jpg'
+  qualifications: [] as string[], // for example 'BDS, college, year'
+  registration: '', // Dental Council registration number
+};
+
 // ASSUMED for the demo. Not on the listing: confirm each with the clinic before launch.
 export const assumed = {
   services: ['Checkups', 'Cleaning', 'Fillings', 'Root canal', 'Implants', 'Crowns', 'Extractions', 'Kids dentistry', 'Whitening', 'Aligners'],

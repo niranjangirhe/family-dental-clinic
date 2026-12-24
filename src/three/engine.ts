@@ -22,7 +22,7 @@ type Stage = StageScene & {
 
 let renderer: THREE.WebGLRenderer | undefined;
 let env: THREE.Texture;
-let models: Promise<THREE.Object3D> | undefined;
+const models = new Map<string, Promise<THREE.Object3D>>();
 const stages = new Set<Stage>();
 let raf = 0, last = 0, clock = 0;
 
@@ -60,11 +60,12 @@ function setup() {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setPixelRatio(1);
   renderer.setScissorTest(true);
+  renderer.localClippingEnabled = true;
   env = studio(renderer);
   return renderer;
 }
 
-const loadModels = () => (models ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}models/teeth.glb`).then((g) => {
+const loadModels = (file: string) => models.get(file) ?? models.set(file, new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}models/${file}.glb`).then((g) => {
   // Undo the file's compression, so materials can use true positions for their surface patterns.
   g.scene.updateMatrixWorld(true);
   g.scene.traverse((o) => {
@@ -78,13 +79,13 @@ const loadModels = () => (models ??= new GLTFLoader().setMeshoptDecoder(MeshoptD
     o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
   });
   return g.scene;
-}));
+})).get(file)!;
 
-export async function mountStage(host: HTMLElement, canvas: HTMLCanvasElement, make: MakeScene, progress: () => number, onChange?: (left: number) => void) {
+export async function mountStage(host: HTMLElement, canvas: HTMLCanvasElement, make: MakeScene, progress: () => number, onChange?: (left: number) => void, files = ['teeth']) {
   setup();
-  const source = await loadModels();
+  const sources = await Promise.all(files.map(loadModels));
   const parts: Parts = (name, material) => {
-    const node = source.getObjectByName(name)!.clone();
+    const node = sources.map((s) => s.getObjectByName(name)).find(Boolean)!.clone();
     node.traverse((o) => { if (o instanceof THREE.Mesh) { o.material = material; o.castShadow = o.receiveShadow = true; } });
     return new THREE.Group().add(node);
   };
@@ -116,7 +117,7 @@ export async function mountStage(host: HTMLElement, canvas: HTMLCanvasElement, m
       stages.delete(s); io.disconnect(); removeEventListener('pointermove', move);
       // Model geometry is shared between stages; everything else belongs to this scene.
       const shared = new Set<THREE.BufferGeometry>();
-      source.traverse((o) => { if (o instanceof THREE.Mesh) shared.add(o.geometry); });
+      for (const s of sources) s.traverse((o) => { if (o instanceof THREE.Mesh) shared.add(o.geometry); });
       made.scene.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
         if (!shared.has(o.geometry)) o.geometry.dispose();

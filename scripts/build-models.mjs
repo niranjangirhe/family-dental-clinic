@@ -1,6 +1,8 @@
-// Generates public/models/teeth.glb from signed distance fields (no third-party assets).
+// Generates public/models/teeth.glb and care.glb from signed distance fields (no third-party assets).
 // Enamel, dentin, cementum and pulp are real nested solids; gum and spongy bone form a cut-away jaw.
-// Colour variation and ambient occlusion are baked per vertex. Parts build in parallel. Run: npm run models
+// Colour variation and ambient occlusion are baked per vertex. Parts build in parallel.
+// teeth.glb has the molar and the character; care.glb has the extra parts for the step-by-step treatment scenes.
+// Run: npm run models, or npm run models -- care for one file.
 import { writeFileSync } from 'node:fs';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 
@@ -78,6 +80,61 @@ const gum = (x, y, z) => {
   return smax(smax(smax(d, ridge(x) + 0.012 - y, 0.02), -(tooth(x, y, z) - 0.012), 0.06), z, 0.02);
 };
 
+// ---- Extra parts for the treatment scenes (care.glb) ----
+const hash = (x, y, z) => { const s = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+const noise3 = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = step(0, 1, x - i), v = step(0, 1, y - j), w = step(0, 1, z - k); let r = 0; for (let c = 0; c < 8; c++) { const a = c & 1, b = (c >> 1) & 1, d = c >> 2; r += hash(i + a, j + b, k + d) * (a ? u : 1 - u) * (b ? v : 1 - v) * (d ? w : 1 - w); } return r; };
+
+// A longer piece of jaw with room for three teeth, 2.12 apart, and some space behind the last one.
+const SPAN = 2.12, between = (x) => abs(((abs(x) + SPAN / 2) % SPAN) - SPAN / 2);
+const longBone = (x, y, z) => {
+  const shell = smax(roundBox(x - 0.5, y + 1.95, z, 3.8, 1.5, 1.22, 0.24), y + 0.48, 0.08), u = x + 0.12 * sin(y * 3.1 + z * 2), v = y + 0.12 * sin(x * 2.7 + 1), w = z + 0.1 * sin(x * 3.3 + y * 2.2), k = 12.5;
+  const web = 0.062 * (abs(sin(u * k) * cos(v * k) + sin(v * k) * cos(w * k) + sin(w * k) * cos(u * k)) - 0.5);
+  return smax(smax(shell, -smax(smax(-web - 0.012, shell + 0.15, 0.04), -0.3 - z, 0.03), 0.025), z, 0.012);
+};
+const longGum = (x, y, z) => {
+  const top = 0.02 + 0.14 * step(0.72, 1.06, between(x)) - 0.05 * abs(z);
+  return smax(smax(smax(roundBox(x - 0.5, y + 0.5, z, 3.82, 1.1, 1.25, 0.22), y - top, 0.16), -0.468 - y, 0.02), z, 0.02);
+};
+// What fills the socket after a tooth comes out.
+const clot = (x, y, z) => smax(smax(tooth(x, y, z) + 0.0, y + 0.12 + 0.05 * abs(x), 0.08), z + 0.02, 0.03);
+const gumCap = (x, y, z) => smax(smax(smax(tooth(x, y, z) - 0.02, y - 0.04 + 0.05 * abs(z), 0.1), -0.5 - y, 0.05), z + 0.005, 0.02);
+// A tooth broken off near the gum.
+const breakLine = (x, y, z) => y - (0.2 + 0.2 * x + 0.16 * noise3(x * 4, 3, z * 4) - 0.12 * z);
+const broken = (x, y, z) => smax(tooth(x, y, z), breakLine(x, y, z), 0.03);
+
+// Root canal: the way in through the top, the piece that closes it, and the filling inside.
+const access = (x, y, z) => roundBox(x, y - 1.1, z, 0.36 + 0.1 * step(0.5, 1.4, y), 0.85, 0.34, 0.12);
+const rcEnamel = back((x, y, z) => smax(enamel(x, y, z), -access(x, y, z), 0.03)), rcDentin = back((x, y, z) => smax(dentin(x, y, z), -access(x, y, z), 0.03));
+const rcPlug = back((x, y, z) => smax(tooth(x, y, z), smin(access(x, y, z), smax(pulp(x, y, z), 0.2 - y, 0.03), 0.05) + 0.006, 0.02));
+const rcFill = (x, y, z) => { let d = min(path(x, y, z, CANAL.a, 0.13, 0.05), path(x, y, z, CANAL.b, 0.13, 0.05)); for (const c of ['a', 'b']) { const p = CANAL[c][0]; d = smin(d, cone(x, y, z, [p[0] * 0.8, 0.2, 0], p, 0.17, 0.13), 0.1); } return smax(d, y - 0.24, 0.05); };
+
+// Filling: a hole along the grooves of the biting surface, the decay in it, and what replaces it.
+const hole = (x, y, z) => smin(roundBox(x + 0.06, y - 1.06, z, 0.44, 0.56, 0.27, 0.2), roundBox(x - 0.16, y - 1.1, z - 0.05, 0.2, 0.52, 0.42, 0.18), 0.12);
+const drilled = (x, y, z) => smax(tooth(x, y, z), -hole(x, y, z), 0.012);
+const decay = (x, y, z) => smax(hole(x, y, z) - 0.015, tooth(x, y, z) + 0.07 + 0.12 * noise3(x * 5, y * 5, z * 5), 0.05);
+const filling = (x, y, z) => smax(hole(x, y, z) - 0.014, tooth(x, y, z) - 0.006, 0.012);
+
+// Upper front teeth. Each is built at the origin, biting edge down, then placed along the arch.
+const front3 = (w, h, tip) => (x, y, z) => {
+  const k = clamp(-y / h, 0, 1), sx = 0.8 + 0.2 * step(0, 0.62, k) - 0.05 * step(0.8, 1, k), sz = (1.05 - 0.72 * step(0.05, 1.05, k)) * (1 - 0.6 * step(0.02, 0.3, y)), zz = z - 0.1 * sin(Math.PI * min(1, k * 0.9 + 0.1)) + 0.05 * x * x;
+  let d = roundBox(x / sx, y + h / 2 - 0.3, zz / sz, w / 2, h / 2 + 0.3, 0.33, 0.19) * 0.62;
+  if (tip) d = smax(d, (-y - h + abs(x - 0.03) * tip) * 0.75, 0.14);
+  d += 0.012 * Math.exp(-(((abs(x) - w * 0.17) / 0.07) ** 2)) * step(0.15, 0.6, k) * (z > 0 ? 1 : 0); // two faint hollows down the face
+  return d;
+};
+const FRONT = { central: front3(0.88, 1.42, 0), lateral: front3(0.7, 1.24, 0.12), canine: front3(0.78, 1.42, 0.62), premolar: front3(0.72, 1.16, 0.5) };
+const ARCH = [['central', 0.43], ['lateral', 1.195], ['canine', 1.9], ['premolar', 2.5]], bend = 0.17;
+const placed = ARCH.flatMap(([n, x]) => [-1, 1].map((s) => { const a = Math.atan(2 * bend * x) * s; return { f: FRONT[n], x: s * x, z: -bend * x * x, c: cos(a), s: sin(a), m: s }; }));
+const teethRow = (x, y, z, k = 0) => { let d = 9; for (const t of placed) { const u = x - t.x, w = z - t.z; if (abs(u) > 1.1) continue; const e = t.f((u * t.c - w * t.s) * t.m, y, u * t.s + w * t.c); d = k ? smin(d, e, k) : min(d, e); } return d; };
+const archZ = (x, z) => (z + bend * x * x) / hypot(1, 2 * bend * x);
+const papilla = (x) => { let n = 9; for (const t of placed) n = min(n, abs(x - t.x) / (abs(t.x) > 1.5 ? 0.3 : 0.4)); return step(0.35, 1.05, n); };
+const archGum = (x, y, z) => {
+  const p = papilla(x), q = p * step(0.55, -0.05, y), w = archZ(x, z), d = roundBox(x, y - 0.42, w, 3.05, 0.86, 0.52 - 0.07 * q - 0.1 * step(0.3, 1.2, y), 0.42);
+  return smax(d, -0.03 - 0.3 * p - y + 0.02 * abs(w), 0.12);
+};
+const tartar = (x, y, z) => { const n = noise3(x * 7, y * 7, z * 7), p = papilla(x); return smax(smax(teethRow(x, y, z) - 0.02 - 0.075 * n, abs(y + 0.15 + 0.2 * p) - 0.16 - 0.14 * noise3(x * 3 + 9, 1, 2) - 0.06 * p, 0.05), -archZ(x, z), 0.03); };
+const tray = (x, y, z) => { const d = teethRow(x, y, z, 0.14); return smax(smax(d - 0.135, -(d - 0.075), 0.012), y + 0.1 + 0.16 * papilla(x), 0.02); };
+
 // ---- Friendly character tooth ----
 function buddy(x, y, z) {
   const taper = 1 - 0.15 * step(0.6, -0.8, y);
@@ -100,6 +157,13 @@ const tone = {
   bone: (x, y, z) => mix(rgb(0xdfa67c), rgb(0xfdf1dc), step(-0.3, -0.02, z)),
   gum: (x, y) => mix(rgb(0xd9606d), rgb(0xf59aa0), step(-0.6, 0.2, y)),
   white: () => rgb(0xfdfcf9),
+  // Whole teeth: cementum below the neck, enamel above, dentin wherever the inside is exposed.
+  solid: (x, y, z) => { const t = tooth(x, y, z), e = y > neck(x, z); return mix(e ? tone.enamel(x, y) : tone.cementum(x, y), rgb(0xf3c983), step(e ? enamelT(y) - 0.02 : 0.03, e ? enamelT(y) + 0.02 : 0.05, -t)); },
+  decay: (x, y, z) => mix(rgb(0x2e1a10), rgb(0x7a4a24), noise3(x * 9, y * 9, z * 9)),
+  gutta: () => rgb(0xf08a5d),
+  front: (x, y) => mix(mix(rgb(0xf5e6cb), rgb(0xfcf7ec), step(0.1, -0.6, y)), rgb(0xf8f9fa), step(-0.7, -1.4, y)),
+  tartar: (x, y, z) => mix(rgb(0xa8752f), rgb(0xe6c987), noise3(x * 8, y * 8, z * 8)),
+  frontGum: (x, y) => mix(rgb(0xf0929a), rgb(0xd9606d), step(-0.1, 1.2, y)),
 };
 
 // ---- Naive surface nets, then ambient occlusion sampled from the field ----
@@ -164,7 +228,7 @@ async function vessels(kind) {
 }
 
 const L = [-1.15, -2.6, -1.1], H = [1.15, 1.95, 1.15], h = 0.0245, JL = [-1.85, -3.4, -1.3], JH = [1.85, 0.4, 0.08];
-// name: [field, low corner, high corner, cell size, colour, occlusion, fraction of triangles kept]
+// name: [field, low corner, high corner, cell size, colour, occlusion, fraction of triangles kept, largest shape error allowed]
 const parts = {
   enamel: [enamel, [-1.15, -0.4, -1.1], H, 0.02, tone.enamel, 1.1, 0.3],
   dentinBack: [back(dentin), L, [1.15, 1.95, 0.05], h, tone.dentin, 0.75, 0.25], dentinFront: [front(dentin), [-1.15, -2.6, -0.05], H, h, tone.dentin, 0.75, 0.25],
@@ -174,9 +238,19 @@ const parts = {
   crown: [crown, [-1.15, -0.3, -1.1], H, 0.03, tone.enamel, 1.1, 0.3],
   buddy: [buddy, [-1.3, -1.7, -1.05], [1.3, 1.35, 1.05], 0.036, tone.white, 0.4, 0.35],
 };
+const B = [-1.15, -2.6, -1.1], BH = [1.15, 1.95, 0.05], T = [-3.3, -1.75, -2.1], TH = [3.3, 0.35, 0.65];
+const care = {
+  longBone: [longBone, [-3.4, -3.55, -1.3], [4.4, -0.35, 0.06], 0.037, tone.bone, 1.5, 0.22, 0.0028], longGum: [longGum, [-3.4, -0.75, -1.4], [4.4, 0.35, 0.1], 0.04, tone.gum, 1, 0.3],
+  gumCap: [gumCap, [-1.2, -0.6, -1.1], [1.2, 0.2, 0.06], 0.03, tone.gum, 0.6, 0.3], clot: [clot, [-1.1, -2.6, -0.9], [1.1, 0.1, 0.06], 0.03, tone.white, 0.6, 0.3], broken: [broken, [-1.15, -2.6, -1.1], [1.15, 0.7, 1.1], 0.028, tone.solid, 1, 0.3],
+  rcEnamel: [rcEnamel, [-1.15, -0.4, -1.1], BH, 0.022, tone.enamel, 1, 0.3], rcDentin: [rcDentin, B, BH, 0.026, tone.dentin, 0.75, 0.25],
+  rcPlug: [rcPlug, [-0.7, 0.3, -0.6], [0.7, 1.7, 0.05], 0.022, tone.solid, 0.4, 0.35], rcFill: [rcFill, [-1, -2.4, -0.3], [1, 0.4, 0.3], 0.02, tone.gutta, 0.5, 0.3],
+  drilled: [drilled, L, H, 0.026, tone.solid, 1.1, 0.2, 0.002], decay: [decay, [-0.8, 0.3, -0.7], [0.8, 1.7, 0.7], 0.022, tone.decay, 0.8, 0.35], filling: [filling, [-0.8, 0.3, -0.7], [0.8, 1.7, 0.7], 0.02, tone.enamel, 0.5, 0.35],
+  ...Object.fromEntries(Object.entries(FRONT).map(([n, f]) => [n, [f, [-0.6, -1.65, -0.5], [0.6, 0.7, 0.6], 0.022, tone.front, 0.7, 0.3]])),
+  archGum: [archGum, [-3.2, -0.6, -2.2], [3.2, 1.7, 0.65], 0.036, tone.frontGum, 0.9, 0.3], tartar: [tartar, T, TH, 0.034, tone.tartar, 0.8, 0.3, 0.003], tray: [tray, T, TH, 0.03, tone.white, 0, 0.2, 0.003],
+};
 
 if (!isMainThread) {
-  const [f, lo, hi, cell, color, ao] = parts[workerData] ?? [];
+  const [f, lo, hi, cell, color, ao] = parts[workerData] ?? care[workerData] ?? [];
   const m = f ? mesh(f, lo, hi, cell, color, ao) : await vessels(['artery', 'vein', 'nerve'].indexOf(workerData));
   parentPort.postMessage(m, Object.values(m).map((a) => a.buffer).filter((b, i, all) => all.indexOf(b) === i));
 } else {
@@ -185,21 +259,23 @@ if (!isMainThread) {
   const { simplifyPrimitive, meshopt, weld } = await import('@gltf-transform/functions');
   const { MeshoptEncoder, MeshoptSimplifier } = await import('meshoptimizer');
   await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
-  const names = [...Object.keys(parts), 'artery', 'vein', 'nerve'], built = {};
-  const queue = [...names];
-  await Promise.all(Array.from({ length: 6 }, async () => { // leave two cores free
-    for (let n; (n = queue.shift()); ) built[n] = await new Promise((ok, no) => new Worker(new URL(import.meta.url), { workerData: n }).once('message', ok).once('error', no));
-  }));
-  const doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene(), acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf);
-  for (const n of names) {
-    const m = built[n], prim = doc.createPrimitive().setAttribute('POSITION', acc('VEC3', m.pos)).setAttribute('NORMAL', acc('VEC3', m.nor)).setAttribute('COLOR_0', acc('VEC4', m.col)).setIndices(acc('SCALAR', m.idx));
-    scene.addChild(doc.createNode(n).setMesh(doc.createMesh(n).addPrimitive(prim)));
+  for (const [file, set] of Object.entries({ teeth: { ...parts, artery: 0, vein: 0, nerve: 0 }, care })) {
+    if (process.argv[2] && process.argv[2] !== file) continue;
+    const names = Object.keys(set), built = {}, queue = [...names];
+    await Promise.all(Array.from({ length: 6 }, async () => { // leave two cores free
+      for (let n; (n = queue.shift()); ) built[n] = await new Promise((ok, no) => new Worker(new URL(import.meta.url), { workerData: n }).once('message', ok).once('error', no));
+    }));
+    const doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene(), acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf);
+    for (const n of names) {
+      const m = built[n], prim = doc.createPrimitive().setAttribute('POSITION', acc('VEC3', m.pos)).setAttribute('NORMAL', acc('VEC3', m.nor)).setAttribute('COLOR_0', acc('VEC4', m.col)).setIndices(acc('SCALAR', m.idx));
+      scene.addChild(doc.createNode(n).setMesh(doc.createMesh(n).addPrimitive(prim)));
+    }
+    await doc.transform(weld());
+    for (const m of doc.getRoot().listMeshes()) if (set[m.getName()]) simplifyPrimitive(m.listPrimitives()[0], { simplifier: MeshoptSimplifier, ratio: set[m.getName()][6], error: set[m.getName()][7] ?? 0.0012 });
+    await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
+    const out = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder }).writeBinary(doc);
+    writeFileSync(new URL(`../public/models/${file}.glb`, import.meta.url), out);
+    console.log(doc.getRoot().listMeshes().map((m) => `${m.getName()} ${m.listPrimitives()[0].getAttribute('POSITION').getCount()}`).join(', '));
+    console.log(file, (out.length / 1024).toFixed(0), 'KB');
   }
-  await doc.transform(weld());
-  for (const m of doc.getRoot().listMeshes()) if (parts[m.getName()]) simplifyPrimitive(m.listPrimitives()[0], { simplifier: MeshoptSimplifier, ratio: parts[m.getName()][6], error: 0.0012 });
-  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
-  const out = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder }).writeBinary(doc);
-  writeFileSync(new URL('../public/models/teeth.glb', import.meta.url), out);
-  console.log(doc.getRoot().listMeshes().map((m) => `${m.getName()} ${m.listPrimitives()[0].getAttribute('POSITION').getCount()}`).join(', '));
-  console.log((out.length / 1024).toFixed(0), 'KB');
 }

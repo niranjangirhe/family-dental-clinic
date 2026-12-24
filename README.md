@@ -10,7 +10,7 @@ React + Vite + TypeScript, with Three.js for 3D and GSAP for scroll motion. Ever
 | `npm run typecheck` | TypeScript check |
 | `npm run build` | Builds and prerenders every page into `dist/` |
 | `npm run preview` | Serves the build |
-| `npm run models` | Regenerates the 3D tooth layers (`public/models/teeth.glb`) from code |
+| `npm run models` | Regenerates the 3D models (`teeth.glb`, and `care.glb` for the treatment steps) from code. For one file: `npm run models -- care` |
 | `npm run posters` | Re-renders still images of the 3D scenes (dev server on port 4321) |
 | `node scripts/check-site.mjs <dir>` | Tests the build served on port 4322 |
 

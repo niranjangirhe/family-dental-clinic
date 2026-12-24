@@ -47,7 +47,7 @@ export function tissue(kind: keyof typeof looks) {
       .replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 p = vP; diffuseColor.rgb *= ${k.albedo ?? '1.'}; }`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
         { float h = relief(vP); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
-          float det = dot(sx, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(abs(det) * normal - g); }
+          float det = dot(sx, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * smoothstep(.12, .45, dot(normal, normalize(vViewPosition))); normal = normalize(abs(det) * normal - g); }
         float facing = saturate(dot(normal, normalize(vViewPosition)));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .35 + uEdge * .65, pow(1. - facing, 2.2) * ${k.edgeAmount.toFixed(2)});`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += uInner * vColor.rgb * (${k.innerAmount.toFixed(3)} + uPulse) * (.4 + .6 * facing);`);

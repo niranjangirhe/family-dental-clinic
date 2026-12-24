@@ -14,6 +14,18 @@ function Avatar({ r }: { r: Review }) {
   );
 }
 
+export const Quotes = ({ list }: { list: Review[] }) => (
+  <ul className="quotes" data-rise="children">
+    {list.map((r) => (
+      <li key={r.by}>
+        <div className="quote-top"><Stars value={5} /><span className="tag">{r.about}</span></div>
+        <blockquote><p>{r.quote}</p></blockquote>
+        <div className="who"><Avatar r={r} /><div><h3>{r.by}</h3><p>{r.when}</p></div></div>
+      </li>
+    ))}
+  </ul>
+);
+
 export default function Reviews() {
   return (
     <section className="reviews band" aria-labelledby="reviews">
@@ -25,15 +37,7 @@ export default function Reviews() {
             <span><Stars value={clinic.rating.value} /><u>{clinic.rating.count} Google reviews</u></span>
           </a>
         </div>
-        <ul className="quotes" data-rise="children">
-          {reviews.map((r) => (
-            <li key={r.by}>
-              <div className="quote-top"><Stars value={5} /><span className="tag">{r.about}</span></div>
-              <blockquote><p>{r.quote}</p></blockquote>
-              <div className="who"><Avatar r={r} /><div><h3>{r.by}</h3><p>{r.when}</p></div></div>
-            </li>
-          ))}
-        </ul>
+        <Quotes list={reviews} />
         <p className="source">Selected five-star Google reviews, as of {clinic.rating.asOf}. Some are shortened. <a className="more" href={clinic.mapsUrl}>Read more on Google<Icon name="arrow" size={16} /></a></p>
       </div>
     </section>
